@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="it" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Allerta Meteo & Campus UniGe Savona — Zona B</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js per grafici interattivi -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            unige: {
+              navy: '#002855',
+              blue: '#004A8F',
+              accent: '#0EA5E9',
+              light: '#EBF3FA',
+            }
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'glow': 'glow 2.5s ease-in-out infinite alternate',
+          },
+          keyframes: {
+            glow: {
+              '0%': { boxShadow: '0 0 15px rgba(245, 158, 11, 0.35)' },
+              '100%': { boxShadow: '0 0 30px rgba(239, 68, 68, 0.65)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Effetti Glassmorphism & Transizioni Fluidi */
+    .glass-card {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .bg-mesh-light {
+      background-color: #f1f5f9;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(0, 74, 143, 0.10) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.06) 0px, transparent 50%);
+    }
+    .dark .bg-mesh-dark {
+      background-color: #060b14;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.14) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(30, 58, 138, 0.22) 0px, transparent 55%),
+        radial-gradient(at 50% 100%, rgba(15, 23, 42, 0.9) 0px, transparent 60%);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-mesh-light dark:bg-mesh-dark text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col antialiased transition-colors duration-300">
+
+  <!-- TOP HEADER ISTITUZIONALE CON GLASSMORPHISM -->
+  <header class="sticky top-0 z-40 glass-card bg-unige-navy/95 dark:bg-slate-950/85 text-white border-b border-white/10 shadow-xl transition-colors duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Brand & Titolo -->
+      <div class="flex items-center gap-3.5">
+        <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400/25 to-blue-600/25 flex items-center justify-center shrink-0 border border-sky-300/30 shadow-inner">
+          <svg class="w-6 h-6 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+          <span id="headerLiveDot" class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-unige-navy dark:ring-slate-950"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight">
+              Monitor Allerta Meteo — Savona
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30">
+              ZONA B • ARPAL
+            </span>
+          </div>
+          <p class="text-xs text-sky-200/90 mt-0.5">
+            Stato Operativo Campus Universitario di Savona • UniGe (Via Magliotto 2, Legino)
+          </p>
+        </div>
+      </div>
+
+      <!-- Barra Azioni Header: Dark Mode, Notifiche, Audio -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Toggle Modalità Scura / Chiara -->
+        <button id="btnThemeToggle" onclick="toggleTheme()"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 border border-white/15 transition-all duration-200 cursor-pointer shadow-sm"
+          title="Cambia tema chiaro/scuro">
+          <span id="themeIcon" class="text-sm">🌙</span>
+          <span id="themeLabel">Modalità Scura</span>
+        </button>
+
+        <!-- Notifiche Browser -->
+        <button id="btnNotifications" onclick="requestNotificationPermission()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 border border-white/15 transition-all duration-200 cursor-pointer">
+          <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span id="notifBtnText">Notifiche Push</span>
+        </button>
+
+        <!-- Audio Alert -->
+        <button id="btnSoundToggle" onclick="toggleSound()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 border border-white/15 transition-all duration-200 cursor-pointer"
+          title="Attiva o disattiva avviso sonoro">
+          <span id="soundIcon">🔊</span>
+          <span id="soundText">Audio ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Notifiche in-app -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7">
+
+    <!-- BANNER CRITICO AD ALTA VISIBILITÀ (Attivo da Allerta Gialla in su) -->
+    <div id="criticalClosureBanner" class="hidden rounded-2xl shadow-2xl border-2 p-5 sm:p-6 animate-glow transition-all duration-300">
+      <div class="flex flex-col md:flex-row items-start md:items-center gap-5">
+        <div id="bannerIconWrap" class="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 text-4xl shadow-lg animate-bounce">
+          ⚠️
+        </div>
+        <div class="flex-1 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="bannerBadge" class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-sm">
+              ALLERTA METEO ATTIVA
+            </span>
+            <span class="text-xs font-mono font-bold opacity-90">ZONA B — SAVONA (ARPAL LIGURIA)</span>
+          </div>
+          <h2 id="bannerHeadline" class="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight">
+            AVVISO CRITICO: IL CAMPUS UNIGE DI SAVONA È CHIUSO
+          </h2>
+          <p id="bannerSubtext" class="text-sm sm:text-base font-medium leading-relaxed">
+            È attiva un'allerta meteo pari o superiore al livello Giallo su Savona. Sospensione delle attività didattiche in presenza ed esami presso il Campus Universitario di Savona (Via Magliotto 2).
+          </p>
+        </div>
+        <div class="w-full md:w-auto flex md:flex-col gap-2 shrink-0">
+          <a href="https://campus-savona.unige.it/allertameteo" target="_blank" rel="noopener noreferrer"
+            class="flex-1 md:flex-none text-center px-4 py-2.5 rounded-xl text-xs font-bold bg-black/20 hover:bg-black/30 backdrop-blur-sm transition">
+            Bollettino UniGe ↗
+          </a>
+          <button onclick="dismissBannerTemporarily()"
+            class="flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 transition cursor-pointer">
+            Riduci avviso
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HERO SECTION: STATO CAMPUS UNIGE & BOLLETTINO LIVE -->
+    <section class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden transition-colors duration-300">
+      <!-- Barra di Stato Dinamica -->
+      <div id="statusHeaderBar" class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-300">
+        <div class="flex items-center gap-3">
+          <span class="relative flex h-3.5 w-3.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-white"></span>
+          </span>
+          <span id="alertLevelLabel" class="font-extrabold text-sm sm:text-base uppercase tracking-wide">
+            Livello Allerta Savona (Zona B): VERDE / NESSUNA ALLERTA
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono font-medium">
+          <span id="selectedDayHeroBadge" class="bg-white/20 backdrop-blur-md px-3 py-1.5 rounded-full font-bold">
+            📅 Giorno Selezionato: Oggi
+          </span>
+          <div class="bg-black/20 backdrop-blur-md px-3.5 py-1.5 rounded-full">
+            <span>Aggiornato:</span>
+            <span id="lastCheckedTime" class="font-bold">Sincronizzazione...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contenuto Principale Hero -->
+      <div class="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+        <!-- Colonna Sinistra: Stato Operativo Campus -->
+        <div class="lg:col-span-7 flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-unige-light dark:bg-sky-950/80 text-unige-navy dark:text-sky-300 border border-sky-200/60 dark:border-sky-800/60">
+                <span>🏛️ Università degli Studi di Genova — Sede di Savona</span>
+              </span>
+              <span class="text-xs font-mono text-slate-500 dark:text-slate-400">
+                Lat 44.30° • Lon 8.45° (Legino)
+              </span>
+            </div>
+
+            <div id="campusStatusBox" class="p-6 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800/60 transition-all duration-300">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <p id="campusStatusTag" class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  Stato Operativo Campus • Oggi
+                </p>
+                <span id="campusProtocolBadge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-emerald-200/70 dark:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200">
+                  PROTOCOLLO ORDINARIO
+                </span>
+              </div>
+              <h3 id="campusStatusTitle" class="text-2xl sm:text-4xl font-black tracking-tight text-emerald-950 dark:text-emerald-200">
+                CAMPUS APERTO
+              </h3>
+              <p id="campusStatusDesc" class="mt-2.5 text-sm sm:text-base text-emerald-800 dark:text-emerald-300/90 leading-relaxed">
+                Regolare svolgimento delle lezioni, esami, attività di laboratorio, biblioteca e servizi agli studenti presso Via Armando Magliotto 2, Savona.
+              </p>
+            </div>
+          </div>
+
+          <!-- Azioni Ricerca Web & Auto-Refresh -->
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="btnCheckNow" onclick="checkWeatherAndCampusStatus(false)"
+              class="inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl bg-gradient-to-r from-unige-navy to-unige-blue hover:from-unige-blue hover:to-sky-600 text-white font-bold text-sm shadow-lg shadow-blue-900/20 transition-all duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+              <svg id="refreshSpinner" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span id="btnCheckText">Aggiorna Dati Live 10 Giorni</span>
+            </button>
+
+            <div class="flex items-center gap-2 bg-slate-100/90 dark:bg-slate-800/90 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              <label for="autoRefreshSelect" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Auto-Sync:</label>
+              <select id="autoRefreshSelect" onchange="updateAutoRefresh()"
+                class="bg-transparent text-xs font-bold text-unige-navy dark:text-sky-400 focus:outline-none cursor-pointer">
+                <option value="0" class="dark:bg-slate-900">Off</option>
+                <option value="15" selected class="dark:bg-slate-900">Ogni 15 min</option>
+                <option value="30" class="dark:bg-slate-900">Ogni 30 min</option>
+                <option value="60" class="dark:bg-slate-900">Ogni 60 min</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Colonna Destra: Sintesi Bollettino ARPAL / UniGe -->
+        <div class="lg:col-span-5 bg-slate-50/90 dark:bg-slate-800/60 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-700/80 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                Bollettino Meteo & Istituzionale
+              </h4>
+              <span id="sourceModeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-700/50">
+                Ricerca Live ARPAL / UniGe
+              </span>
+            </div>
+
+            <div id="bulletinSummary" class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed min-h-[110px]">
+              Connessione in corso ai bollettini ARPAL Regione Liguria (Zona B) e alle proiezioni a 10 giorni per Savona e il Campus UniGe...
+            </div>
+          </div>
+
+          <!-- Fonti Web Grounding -->
+          <div id="sourcesBox" class="pt-3 border-t border-slate-200 dark:border-slate-700 hidden">
+            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-2">Fonti ufficiali verificate:</p>
+            <ul id="sourcesList" class="space-y-1.5 text-xs text-unige-blue dark:text-sky-400"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NUOVA SEZIONE INTERATTIVA: NAVIGAZIONE MULTI-GIORNO (FINO A 10 GIORNI AVANTI) -->
+    <section class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-7 space-y-5 transition-colors duration-300">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <span>🗓️ Calendario Previsionale Multi-Giorno (Fino a +10 Giorni)</span>
+            </h2>
+            <span id="horizonBadge" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+              Orizzonte: 10 Giorni
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Clicca su un giorno futuro o usa le frecce per esplorare le allerte previste, gli indicatori idro-meteo e lo stato previsto del Campus UniGe Savona.
+          </p>
+        </div>
+
+        <!-- Controlli Orizzonte (3g / 7g / 10g) e Navigazione (< / >) -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Toggle Vista 3 / 7 / 10 Giorni -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" role="group">
+            <button id="btnHorizon3" onclick="setForecastHorizon(3)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+              3 Giorni
+            </button>
+            <button id="btnHorizon7" onclick="setForecastHorizon(7)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+              7 Giorni
+            </button>
+            <button id="btnHorizon10" onclick="setForecastHorizon(10)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-unige-navy dark:bg-sky-600 text-white shadow-sm">
+              10 Giorni
+            </button>
+          </div>
+
+          <!-- Pulsanti Giorno Precedente / Successivo -->
+          <div class="inline-flex items-center gap-1.5">
+            <button id="btnPrevDay" onclick="navigateDay(-1)"
+              class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              title="Giorno Precedente">
+              <span>◀</span>
+              <span class="hidden sm:inline">Prec.</span>
+            </button>
+            <button id="btnTodayReset" onclick="selectForecastDay(0)"
+              class="px-3 py-2 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/70 dark:hover:bg-sky-900/70 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition cursor-pointer">
+              Oggi
+            </button>
+            <button id="btnNextDay" onclick="navigateDay(1)"
+              class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              title="Giorno Successivo">
+              <span class="hidden sm:inline">Succ.</span>
+              <span>▶</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Griglia / Carosello Giorni Cliccabili -->
+      <div id="multiDaySelectorGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+        <!-- Popolato dinamicamente via JS -->
+      </div>
+    </section>
+
+    <!-- GRIGLIA 6 INDICATORI METEOROLOGICI E IDROGEOLOGICI (KPI CARDS) -->
+    <section class="space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1">
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+          <span>📡 Telemetria & Indicatori Idro-Meteo Savona — <span id="kpiSelectedDayLabel" class="text-unige-blue dark:text-sky-400">Oggi</span></span>
+        </h2>
+        <span class="text-xs text-slate-500 dark:text-slate-400">
+          Bacino Torrente Letimbro • Stazione Meteo Savona Legino (Zona B)
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- KPI 1: Precipitazioni Cumulative -->
+        <div class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Precipitazioni Cumulate</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiRain24h" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">2.4</span>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">mm / 24h</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl">
+              🌧️
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Picco intensità oraria:</span>
+            <span id="kpiRain1h" class="font-mono font-bold text-sky-700 dark:text-sky-300">0.8 mm/h</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: Livello Torrente Letimbro -->
+        <div class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Idrometro T. Letimbro</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiRiverLevel" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">0.68</span>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">m (Soglia 1: 2.20m)</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center text-xl">
+              🌊
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Stato alveo / Bormida:</span>
+            <span id="kpiRiverStatus" class="font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Regolare (Livello Base)</span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Vento e Raffiche -->
+        <div class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Vento & Raffiche</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiWindSpeed" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">18</span>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">km/h (N-NE)</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl">
+              💨
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Raffica massima prevista:</span>
+            <span id="kpiWindGust" class="font-mono font-bold text-indigo-700 dark:text-indigo-300">29 km/h</span>
+          </div>
+        </div>
+
+        <!-- KPI 4: Temperatura Min/Max & Umidità -->
+        <div class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Temperatura Min / Max</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiTempRange" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">10° / 16°</span>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">°C</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-cyan-100 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-400 flex items-center justify-center text-xl">
+              🌡️
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Umidità relativa media:</span>
+            <span id="kpiHumidity" class="font-mono font-bold text-cyan-700 dark:text-cyan-300">68% (Stabile)</span>
+          </div>
+        </div>
+
+        <!-- KPI 5: Rischio Idrogeologico / Temporali -->
+        <div class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Indice Criticità Idro-Meteo</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiRiskIndex" class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">BASSO</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl">
+              ⚡
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Fenomeni attesi:</span>
+            <span id="kpiPhenomena" class="font-semibold text-slate-700 dark:text-slate-300">Assenza temporali forti</span>
+          </div>
+        </div>
+
+        <!-- KPI 6: Viabilità & Trasporti Savona-Legino -->
+        <div class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Viabilità Savona • Legino</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiTrafficStatus" class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">REGOLARE</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center text-xl">
+              🚌
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Linee TPL Linea / FS Savona:</span>
+            <span id="kpiTransportNote" class="font-semibold text-slate-700 dark:text-slate-300">Collegamenti attivi</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEZIONE PROBABILITÀ & DETTAGLIO ORARIO DEL GIORNO SELEZIONATO -->
+    <section class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-3xl shadow-lg border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 space-y-6 transition-colors duration-300">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>🔮 Probabilità di Allerta & Dettaglio Orario — <span id="probSelectedDayTitle" class="text-unige-blue dark:text-sky-400">Oggi</span></span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Probabilità di criticità meteo-idrologica e scansione oraria (Mattina, Pomeriggio, Sera, Notte) per il giorno selezionato.
+          </p>
+        </div>
+        <span id="probDayDateBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 self-start md:self-auto">
+          Data Selezionata
+        </span>
+      </div>
+
+      <!-- 4 Indicatori di Probabilità del Giorno Selezionato -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Prob 1: Pioggia Intensa / Temporali -->
+        <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">⛈️ Pioggia Intensa / Temporali</span>
+            <span id="probRainValue" class="text-sm font-mono font-black text-sky-600 dark:text-sky-400">15%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div id="probRainBar" class="h-full rounded-full bg-sky-500 transition-all duration-500" style="width: 15%"></div>
+          </div>
+          <p id="probRainNote" class="text-[11px] text-slate-500 dark:text-slate-400">Bassa probabilità di rovesci significativi su Savona.</p>
+        </div>
+
+        <!-- Prob 2: Emissione Allerta Gialla+ -->
+        <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">🟡 Probabilità Allerta Gialla+</span>
+            <span id="probYellowValue" class="text-sm font-mono font-black text-amber-600 dark:text-amber-400">10%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div id="probYellowBar" class="h-full rounded-full bg-amber-400 transition-all duration-500" style="width: 10%"></div>
+          </div>
+          <p id="probYellowNote" class="text-[11px] text-slate-500 dark:text-slate-400">Soglia di attivazione chiusura cautelativa Campus.</p>
+        </div>
+
+        <!-- Prob 3: Emissione Allerta Arancione / Rossa -->
+        <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">🟠 Allerta Arancione / Rossa</span>
+            <span id="probOrangeValue" class="text-sm font-mono font-black text-orange-600 dark:text-orange-400">2%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div id="probOrangeBar" class="h-full rounded-full bg-orange-500 transition-all duration-500" style="width: 2%"></div>
+          </div>
+          <p id="probOrangeNote" class="text-[11px] text-slate-500 dark:text-slate-400">Rischio criticità idrogeologica diffusa sulla Zona B.</p>
+        </div>
+
+        <!-- Prob 4: Chiusura Lezioni / Esami Campus UniGe -->
+        <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">🏛️ Chiusura Campus UniGe</span>
+            <span id="probClosureValue" class="text-sm font-mono font-black text-rose-600 dark:text-rose-400">10%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div id="probClosureBar" class="h-full rounded-full bg-rose-500 transition-all duration-500" style="width: 10%"></div>
+          </div>
+          <p id="probClosureNote" class="text-[11px] text-slate-500 dark:text-slate-400">Probabilità sospensione attività in presenza a Legino.</p>
+        </div>
+      </div>
+
+      <!-- Dettaglio Fasce Orarie del Giorno Selezionato (Mattina, Pomeriggio, Sera, Notte) -->
+      <div>
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+          Scansione Oraria del Giorno Selezionato — Savona (Via Magliotto 2)
+        </h3>
+        <div id="dayHourlyTimelineGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- Popolato dinamicamente via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- PANNELLO DI SIMULAZIONE RAPIDA -->
+    <section class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 transition-colors duration-300">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>🧪 Simulazione Scenari Allerta ARPAL</span>
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Testa istantaneamente il comportamento del sistema (banner chiusura Campus, audio, notifiche, indicatori KPI, probabilità e grafici).
+          </p>
+        </div>
+        <button onclick="checkWeatherAndCampusStatus(false)"
+          class="text-xs font-bold text-unige-blue dark:text-sky-400 hover:underline self-start sm:self-auto cursor-pointer">
+          ↺ Ripristina dati reali dal web
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button onclick="simulateAlert('VERDE')"
+          class="group p-3.5 rounded-2xl border-2 border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-950 dark:text-emerald-200 font-bold text-xs sm:text-sm flex flex-col items-center gap-1.5 transition-all cursor-pointer">
+          <span class="w-4 h-4 rounded-full bg-emerald-500 shadow-sm group-hover:scale-110 transition-transform"></span>
+          <span>Nessuna Allerta</span>
+          <span class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">Campus Aperto</span>
+        </button>
+
+        <button onclick="simulateAlert('GIALLA')"
+          class="group p-3.5 rounded-2xl border-2 border-amber-300 dark:border-amber-700/70 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-950 dark:text-amber-200 font-bold text-xs sm:text-sm flex flex-col items-center gap-1.5 transition-all cursor-pointer">
+          <span class="w-4 h-4 rounded-full bg-amber-400 shadow-sm group-hover:scale-110 transition-transform"></span>
+          <span>Allerta Gialla</span>
+          <span class="text-[11px] font-medium text-amber-800 dark:text-amber-400">Avviso Chiusura</span>
+        </button>
+
+        <button onclick="simulateAlert('ARANCIONE')"
+          class="group p-3.5 rounded-2xl border-2 border-orange-300 dark:border-orange-700/70 bg-orange-50/80 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/50 text-orange-950 dark:text-orange-200 font-bold text-xs sm:text-sm flex flex-col items-center gap-1.5 transition-all cursor-pointer">
+          <span class="w-4 h-4 rounded-full bg-orange-500 shadow-sm group-hover:scale-110 transition-transform"></span>
+          <span>Allerta Arancione</span>
+          <span class="text-[11px] font-medium text-orange-800 dark:text-orange-400">Campus Chiuso</span>
+        </button>
+
+        <button onclick="simulateAlert('ROSSA')"
+          class="group p-3.5 rounded-2xl border-2 border-red-300 dark:border-red-800/70 bg-red-50/80 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-950 dark:text-red-200 font-bold text-xs sm:text-sm flex flex-col items-center gap-1.5 transition-all cursor-pointer">
+          <span class="w-4 h-4 rounded-full bg-red-600 shadow-sm group-hover:scale-110 transition-transform"></span>
+          <span>Allerta Rossa</span>
+          <span class="text-[11px] font-medium text-red-800 dark:text-red-400">Chiusura Totale</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- REGOLAMENTO UFFICIALE CAMPUS UNIGE SAVONA & PORTALI ISTITUZIONALI -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Regolamento UniGe Zona B -->
+      <section class="lg:col-span-2 glass-card bg-white/85 dark:bg-slate-900/75 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 space-y-4 transition-colors duration-300">
+        <h3 class="text-base sm:text-lg font-extrabold text-unige-navy dark:text-sky-300 flex items-center gap-2">
+          <span>📋 Protocollo Operativo Allerta Meteo — Campus di Savona (Zona B)</span>
+        </h3>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          Disposizioni dell'Università degli Studi di Genova per la <strong>Zona di allertamento B</strong> (bacini marittimi di ponente / Comune di Savona) integrate con la soglia cautelativa attiva su questa dashboard:
+        </p>
+
+        <div class="space-y-3 text-xs sm:text-sm">
+          <div class="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60">
+            <div class="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              Allerta Gialla (Soglia Cautelativa Chiusura Attiva)
+            </div>
+            <p class="mt-1.5 text-amber-800 dark:text-amber-200/90 leading-relaxed">
+              <strong>Azione Sistema:</strong> Attiva immediatamente l'avviso di <strong>CAMPUS UNIGE DI SAVONA CHIUSO</strong>.<br/>
+              <span class="text-xs opacity-90"><em>Riferimento UniGe:</em> In Allerta Gialla per temporali sono chiusi i locali ai piani terra (eccetto biblioteca), mentre per piogge diffuse l'attività prosegue salvo ordinanze comunali. Questa app segnala la chiusura già dal livello Giallo per massima tutela degli studenti pendolari.</span>
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-orange-50/90 dark:bg-orange-950/35 border border-orange-200 dark:border-orange-800/60">
+            <div class="font-bold text-orange-900 dark:text-orange-300 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+              Allerta Arancione (Piogge diffuse o Temporali)
+            </div>
+            <p class="mt-1.5 text-orange-800 dark:text-orange-200/90 leading-relaxed">
+              <strong>Chiusura totale</strong> di tutti gli edifici del Campus di Savona per l'intera giornata. Lezioni ed esami si svolgono esclusivamente in modalità telematica a distanza.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-red-50/90 dark:bg-red-950/35 border border-red-200 dark:border-red-800/60">
+            <div class="font-bold text-red-900 dark:text-red-300 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+              Allerta Rossa
+            </div>
+            <p class="mt-1.5 text-red-800 dark:text-red-200/90 leading-relaxed">
+              <strong>Chiusura totale e assoluta</strong> di tutti gli edifici e delle aree esterne del Campus di Savona per l'intera giornata. Divieto di accesso a studenti, docenti e personale tecnico-amministrativo.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Portali Ufficiali -->
+      <aside class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 flex flex-col justify-between space-y-4 transition-colors duration-300">
+        <div class="space-y-3">
+          <h3 class="text-base sm:text-lg font-extrabold text-unige-navy dark:text-sky-300">
+            🔗 Canali Ufficiali di Verifica
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Link diretti ai portali istituzionali per bollettini ARPAL e ordinanze del Comune di Savona:
+          </p>
+
+          <div class="space-y-2.5 pt-1">
+            <a href="https://allertaliguria.regione.liguria.it/" target="_blank" rel="noopener noreferrer"
+              class="block p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-unige-blue dark:hover:border-sky-500 hover:bg-unige-light/50 dark:hover:bg-slate-800/80 transition group">
+              <div class="text-xs font-bold text-unige-navy dark:text-slate-100 group-hover:text-unige-blue dark:group-hover:text-sky-400 flex items-center justify-between">
+                <span>Allerta Liguria (ARPAL)</span>
+                <span>↗</span>
+              </div>
+              <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">allertaliguria.regione.liguria.it</p>
+            </a>
+
+            <a href="https://campus-savona.unige.it/allertameteo" target="_blank" rel="noopener noreferrer"
+              class="block p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-unige-blue dark:hover:border-sky-500 hover:bg-unige-light/50 dark:hover:bg-slate-800/80 transition group">
+              <div class="text-xs font-bold text-unige-navy dark:text-slate-100 group-hover:text-unige-blue dark:group-hover:text-sky-400 flex items-center justify-between">
+                <span>Allerta Meteo Campus Savona</span>
+                <span>↗</span>
+              </div>
+              <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">campus-savona.unige.it/allertameteo</p>
+            </a>
+
+            <a href="https://unige.it/allerta-meteo" target="_blank" rel="noopener noreferrer"
+              class="block p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-unige-blue dark:hover:border-sky-500 hover:bg-unige-light/50 dark:hover:bg-slate-800/80 transition group">
+              <div class="text-xs font-bold text-unige-navy dark:text-slate-100 group-hover:text-unige-blue dark:group-hover:text-sky-400 flex items-center justify-between">
+                <span>Avvisi Meteo UniGe Ateneo</span>
+                <span>↗</span>
+              </div>
+              <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">unige.it/allerta-meteo</p>
+            </a>
+
+            <a href="https://t.me/UniGenova_official" target="_blank" rel="noopener noreferrer"
+              class="block p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-unige-blue dark:hover:border-sky-500 hover:bg-unige-light/50 dark:hover:bg-slate-800/80 transition group">
+              <div class="text-xs font-bold text-unige-navy dark:text-slate-100 group-hover:text-unige-blue dark:group-hover:text-sky-400 flex items-center justify-between">
+                <span>Canale Telegram UniGe</span>
+                <span>↗</span>
+              </div>
+              <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">@UniGenova_official</p>
+            </a>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+          Protezione Civile Liguria: <strong>Zona B</strong> (Comune di Savona).
+        </div>
+      </aside>
+    </div>
+
+    <!-- SEZIONE GRAFICI AGGIORNATI IN FONDO ALLA PAGINA -->
+    <section class="glass-card bg-white/85 dark:bg-slate-900/75 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 space-y-6 transition-colors duration-300">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>📊 Analisi Grafica & Proiezioni Multi-Giorno Savona (<span id="chartHorizonLabel">10 Giorni</span>)</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Grafici interattivi aggiornati automaticamente sull'orizzonte temporale scelto (3, 7 o 10 giorni) e sullo scenario attivo.
+          </p>
+        </div>
+        <span id="chartStatusTag" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 self-start sm:self-auto">
+          ● Dati Sincronizzati (10g)
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Grafico 1: Precipitazioni (mm) & Probabilità Allerta (%) -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100">
+              Precipitazioni Giornaliere (mm) & Probabilità Allerta (%)
+            </h3>
+            <span id="chart1RangeTag" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Oggi → +9g</span>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="precipAlertChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Grafico 2: Livello Idrometrico Torrente Letimbro (m) vs Soglie & Raffiche Vento -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100">
+              Picco T. Letimbro (m) vs Soglia Guardia & Raffiche (km/h)
+            </h3>
+            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Soglia Gialla: 2.20m</span>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="hydroWindChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="glass-card bg-white/80 dark:bg-slate-950/80 border-t border-slate-200/80 dark:border-slate-800 py-5 px-4 text-center text-xs text-slate-500 dark:text-slate-400 transition-colors duration-300">
+    <p class="font-semibold text-slate-700 dark:text-slate-300">
+      Monitor Allerta Meteo Savona (Zona B) & Campus Universitario UniGe • Previsioni Estese 10 Giorni
+    </p>
+    <p class="mt-1">
+      Ricerca bollettini in tempo reale tramite Google Search Grounding • Soglia automatica di chiusura Campus attiva da Allerta Gialla in su.
+    </p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAZIONE API & STATO GLOBALE
+    // =========================================================================
+    const apiKey = ""; // Fornito automaticamente a runtime
+    const GEMINI_MODEL = "gemini-2.5-flash";
+
+    let currentBaseAlertLevel = "VERDE"; // Livello odierno rilevato o simulato
+    let selectedDayIndex = 0; // 0 = Oggi ... 9 = +9 giorni
+    let forecastHorizon = 10; // 3 | 7 | 10 giorni visibili
+    let tenDayForecastData = []; // Array di 10 oggetti giorno completi
+    let soundEnabled = true;
+    let autoRefreshTimer = null;
+    let lastNotifiedKey = null;
+
+    // Istanze Chart.js
+    let precipAlertChartInstance = null;
+    let hydroWindChartInstance = null;
+
+    // Configurazione visiva e testuale per ciascun livello di allerta
+    const LEVEL_STYLES = {
+      VERDE: {
+        isClosed: false,
+        headerBg: "bg-gradient-to-r from-emerald-600 to-teal-600",
+        labelPrefix: "VERDE / NESSUNA ALLERTA",
+        boxBg: "bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/60",
+        tagColor: "text-emerald-700 dark:text-emerald-400",
+        protocolBadge: "PROTOCOLLO ORDINARIO",
+        protocolBadgeClass: "bg-emerald-200/70 dark:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200",
+        titleColor: "text-emerald-950 dark:text-emerald-200",
+        descColor: "text-emerald-800 dark:text-emerald-300/90",
+        campusTitle: "CAMPUS APERTO",
+        campusDesc: "Regolare svolgimento delle lezioni, esami, attività di laboratorio, biblioteca e servizi agli studenti presso Via Armando Magliotto 2, Savona.",
+        cardBadge: "bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+        dotColor: "bg-emerald-400"
+      },
+      GIALLA: {
+        isClosed: true,
+        headerBg: "bg-gradient-to-r from-amber-500 to-yellow-500",
+        labelPrefix: "ALLERTA GIALLA",
+        boxBg: "bg-amber-50/95 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/70",
+        tagColor: "text-amber-800 dark:text-amber-400",
+        protocolBadge: "CHIUSURA CAUTELATIVA ATTIVA",
+        protocolBadgeClass: "bg-amber-300/80 dark:bg-amber-900/80 text-amber-950 dark:text-amber-200",
+        titleColor: "text-amber-950 dark:text-amber-200",
+        descColor: "text-amber-900 dark:text-amber-200/90",
+        campusTitle: "AVVISO: CAMPUS UNIGE DI SAVONA CHIUSO",
+        campusDesc: "È prevista/attiva un'Allerta Gialla su Savona (Zona B). Dall'allerta gialla in su il sistema segnala la CHIUSURA del Campus UniGe di Savona. Sospese le attività didattiche in presenza.",
+        bannerBg: "bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-amber-950 border-amber-700",
+        bannerBadgeBg: "bg-amber-950 text-amber-300",
+        bannerIcon: "⚠️",
+        cardBadge: "bg-amber-100 dark:bg-amber-950/90 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700",
+        dotColor: "bg-amber-400 animate-ping"
+      },
+      ARANCIONE: {
+        isClosed: true,
+        headerBg: "bg-gradient-to-r from-orange-600 to-amber-600",
+        labelPrefix: "ALLERTA ARANCIONE",
+        boxBg: "bg-orange-50/95 dark:bg-orange-950/40 border-orange-300 dark:border-orange-700/70",
+        tagColor: "text-orange-800 dark:text-orange-400",
+        protocolBadge: "CHIUSURA TOTALE D'ATENEO",
+        protocolBadgeClass: "bg-orange-300/80 dark:bg-orange-900/80 text-orange-950 dark:text-orange-200",
+        titleColor: "text-orange-950 dark:text-orange-200",
+        descColor: "text-orange-900 dark:text-orange-200/90",
+        campusTitle: "AVVISO: CAMPUS UNIGE DI SAVONA CHIUSO",
+        campusDesc: "Allerta Arancione prevista/attiva su Savona (Zona B). Chiusura totale di tutti gli edifici del Campus di Savona per l'intera giornata. Lezioni ed esami solo a distanza.",
+        bannerBg: "bg-gradient-to-r from-orange-600 to-red-600 text-white border-orange-900",
+        bannerBadgeBg: "bg-white text-orange-700",
+        bannerIcon: "🚨",
+        cardBadge: "bg-orange-100 dark:bg-orange-950/90 text-orange-900 dark:text-orange-300 border-orange-300 dark:border-orange-700",
+        dotColor: "bg-orange-500 animate-ping"
+      },
+      ROSSA: {
+        isClosed: true,
+        headerBg: "bg-gradient-to-r from-red-700 via-rose-700 to-red-800",
+        labelPrefix: "ALLERTA ROSSA",
+        boxBg: "bg-red-50/95 dark:bg-red-950/45 border-red-300 dark:border-red-800/80",
+        tagColor: "text-red-800 dark:text-red-400",
+        protocolBadge: "EMERGENZA • CHIUSURA ASSOLUTA",
+        protocolBadgeClass: "bg-red-600 text-white",
+        titleColor: "text-red-950 dark:text-red-200",
+        descColor: "text-red-900 dark:text-red-200/90",
+        campusTitle: "EMERGENZA: CAMPUS UNIGE DI SAVONA CHIUSO",
+        campusDesc: "Allerta Rossa prevista/attiva su Savona (Zona B). Chiusura totale e assoluta di tutti gli edifici e delle aree esterne del Campus di Savona. Divieto di accesso e spostamento.",
+        bannerBg: "bg-gradient-to-r from-red-700 via-rose-600 to-red-800 text-white border-red-950",
+        bannerBadgeBg: "bg-white text-red-700",
+        bannerIcon: "🛑",
+        cardBadge: "bg-red-100 dark:bg-red-950/90 text-red-900 dark:text-red-300 border-red-300 dark:border-red-700",
+        dotColor: "bg-red-500 animate-ping"
+      }
+    };
+
+    // =========================================================================
+    // GENERATORE SCENARI 10 GIORNI (CON DATE REALI DA new Date())
+    // =========================================================================
+    function getRealDateInfo(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+
+      const weekdayShort = d.toLocaleDateString("it-IT", { weekday: "short" });
+      const weekdayLong = d.toLocaleDateString("it-IT", { weekday: "long" });
+      const dayNum = d.getDate();
+      const monthShort = d.toLocaleDateString("it-IT", { month: "short" });
+      const fullDateStr = d.toLocaleDateString("it-IT", {
+        weekday: "long",
+        day: "numeric",
+        month: "long"
+      });
+
+      const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+      let relativeName = `${cap(weekdayShort)} ${dayNum} ${cap(monthShort)}`;
+      if (offsetDays === 0) relativeName = "Oggi";
+      else if (offsetDays === 1) relativeName = "Domani";
+      else if (offsetDays === 2) relativeName = "Dopodomani";
+
+      return {
+        offset: offsetDays,
+        relativeName,
+        shortDate: `${dayNum} ${cap(monthShort)}`,
+        weekdayShort: cap(weekdayShort),
+        fullLabel: offsetDays <= 2
+          ? `${relativeName} (${dayNum} ${cap(monthShort)})`
+          : `${cap(weekdayLong)} ${dayNum} ${cap(monthShort)}`,
+        chartLabel: offsetDays === 0 ? `Oggi (${dayNum}/${d.getMonth() + 1})` : `${cap(weekdayShort)} ${dayNum}/${d.getMonth() + 1}`
+      };
+    }
+
+    function createDayMetricsFromLevel(offset, level, customOverrides = {}) {
+      const dateInfo = getRealDateInfo(offset);
+
+      const templates = {
+        VERDE: {
+          icon: offset % 3 === 0 ? "⛅" : offset % 2 === 0 ? "☀️" : "🌤️",
+          summary: "Tempo stabile o variabilità innocua su Savona",
+          rain24h: (1.2 + (offset % 4) * 1.1).toFixed(1),
+          rain1h: `${(0.5 + (offset % 3) * 0.4).toFixed(1)} mm/h`,
+          riverLevel: (0.64 + (offset % 3) * 0.05).toFixed(2),
+          riverStatus: "Regolare (Livello Base)",
+          riverBadgeClass: "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300",
+          windSpeed: 16 + (offset % 5) * 2,
+          windGust: `${26 + (offset % 5) * 3} km/h`,
+          tempMin: 9 + (offset % 3),
+          tempMax: 15 + (offset % 4),
+          humidity: `${64 + (offset % 4) * 3}% (Stabile)`,
+          riskIndex: "BASSO",
+          riskColor: "text-emerald-600 dark:text-emerald-400",
+          phenomena: "Assenza temporali forti",
+          traffic: "REGOLARE",
+          trafficColor: "text-emerald-600 dark:text-emerald-400",
+          transport: "Collegamenti attivi",
+          probs: {
+            rain: 12 + (offset % 4) * 4,
+            yellow: 8 + (offset % 3) * 4,
+            orange: 2 + (offset % 2),
+            closure: 8 + (offset % 3) * 4
+          },
+          hourly: [
+            { slot: "Mattina (08–13)", icon: "🌤️", temp: `${11 + (offset % 2)}°C`, rainProb: "10%", level: "VERDE", desc: "Cielo poco nuvoloso su Legino" },
+            { slot: "Pomeriggio (13–18)", icon: "⛅", temp: `${15 + (offset % 3)}°C`, rainProb: "15%", level: "VERDE", desc: "Velature sparse, ventilazione debole" },
+            { slot: "Sera (18–23)", icon: "🌙", temp: `${12 + (offset % 2)}°C`, rainProb: "15%", level: "VERDE", desc: "Asciutto con brezza di terra" },
+            { slot: "Notte (23–08)", icon: "✨", temp: `${9 + (offset % 2)}°C`, rainProb: "10%", level: "VERDE", desc: "Condizioni tranquille" }
+          ]
+        },
+        GIALLA: {
+          icon: "⛈️",
+          summary: "Rovesci intensi e temporali forti su Savona (Zona B)",
+          rain24h: (44.0 + (offset % 3) * 6.5).toFixed(1),
+          rain1h: `${(19.5 + (offset % 3) * 2.5).toFixed(1)} mm/h`,
+          riverLevel: (1.92 + (offset % 2) * 0.14).toFixed(2),
+          riverStatus: "In aumento (Attenzione)",
+          riverBadgeClass: "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300",
+          windSpeed: 42 + (offset % 3) * 4,
+          windGust: `${66 + (offset % 3) * 5} km/h`,
+          tempMin: 10,
+          tempMax: 14,
+          humidity: "88% (Instabile)",
+          riskIndex: "MODERATO",
+          riskColor: "text-amber-600 dark:text-amber-400",
+          phenomena: "Temporali forti e rovesci",
+          traffic: "RALLENTAMENTI",
+          trafficColor: "text-amber-600 dark:text-amber-400",
+          transport: "Possibili ritardi TPL",
+          probs: {
+            rain: 85,
+            yellow: offset === 0 ? 100 : 78,
+            orange: 32,
+            closure: offset === 0 ? 100 : 78
+          },
+          hourly: [
+            { slot: "Mattina (08–13)", icon: "🌧️", temp: "12°C", rainProb: "80%", level: "GIALLA", desc: "Rovesci diffusi dal mattino" },
+            { slot: "Pomeriggio (13–18)", icon: "⛈️", temp: "14°C", rainProb: "90%", level: "GIALLA", desc: "Temporali forti su bacino Letimbro" },
+            { slot: "Sera (18–23)", icon: "🌧️", temp: "11°C", rainProb: "75%", level: "GIALLA", desc: "Piogge moderate persistenti" },
+            { slot: "Notte (23–08)", icon: "🌦️", temp: "10°C", rainProb: "55%", level: "GIALLA", desc: "Residua instabilità costiera" }
+          ]
+        },
+        ARANCIONE: {
+          icon: "⛈️",
+          summary: "Nubifragi diffusi e criticità idrogeologica (Zona B)",
+          rain24h: (98.0 + (offset % 2) * 14.0).toFixed(1),
+          rain1h: "39.0 mm/h",
+          riverLevel: "2.68",
+          riverStatus: "Superata Soglia Guardia 1",
+          riverBadgeClass: "bg-orange-100 dark:bg-orange-950 text-orange-800 dark:text-orange-300",
+          windSpeed: 64,
+          windGust: "92 km/h",
+          tempMin: 10,
+          tempMax: 13,
+          humidity: "94% (Critico)",
+          riskIndex: "ELEVATO",
+          riskColor: "text-orange-600 dark:text-orange-400",
+          phenomena: "Nubifragi e criticità diffusa",
+          traffic: "CRITICITÀ",
+          trafficColor: "text-orange-600 dark:text-orange-400",
+          transport: "Sconsigliati spostamenti",
+          probs: {
+            rain: 95,
+            yellow: 100,
+            orange: offset === 0 ? 100 : 85,
+            closure: offset === 0 ? 100 : 88
+          },
+          hourly: [
+            { slot: "Mattina (08–13)", icon: "⛈️", temp: "11°C", rainProb: "95%", level: "ARANCIONE", desc: "Precipitazioni intense diffuse" },
+            { slot: "Pomeriggio (13–18)", icon: "⛈️", temp: "13°C", rainProb: "95%", level: "ARANCIONE", desc: "Picco di piena Torrente Letimbro" },
+            { slot: "Sera (18–23)", icon: "🌧️", temp: "11°C", rainProb: "85%", level: "ARANCIONE", desc: "Raffiche di burrasca e rovesci" },
+            { slot: "Notte (23–08)", icon: "🌧️", temp: "10°C", rainProb: "70%", level: "GIALLA", desc: "Graduale attenuazione notturna" }
+          ]
+        },
+        ROSSA: {
+          icon: "🌊",
+          summary: "Emergenza meteo-idrologica e piene fluviali (Zona B)",
+          rain24h: "172.0",
+          rain1h: "65.0 mm/h",
+          riverLevel: "3.48",
+          riverStatus: "ALLARME PIENA (Soglia 2+)",
+          riverBadgeClass: "bg-red-600 text-white",
+          windSpeed: 84,
+          windGust: "118 km/h",
+          tempMin: 9,
+          tempMax: 12,
+          humidity: "97% (Estremo)",
+          riskIndex: "MASSIMO",
+          riskColor: "text-red-600 dark:text-red-400",
+          phenomena: "Alluvione lampo / Burrasca",
+          traffic: "BLOCCO / CHIUSURE",
+          trafficColor: "text-red-600 dark:text-red-400",
+          transport: "Divieto transito sottopassi",
+          probs: {
+            rain: 100,
+            yellow: 100,
+            orange: 100,
+            closure: 100
+          },
+          hourly: [
+            { slot: "Mattina (08–13)", icon: "⛈️", temp: "10°C", rainProb: "100%", level: "ROSSA", desc: "Piogge torrenziali su Savona" },
+            { slot: "Pomeriggio (13–18)", icon: "🌊", temp: "12°C", rainProb: "100%", level: "ROSSA", desc: "Massima criticità idraulica Zona B" },
+            { slot: "Sera (18–23)", icon: "⛈️", temp: "10°C", rainProb: "95%", level: "ROSSA", desc: "Persistenza fenomeni intensi" },
+            { slot: "Notte (23–08)", icon: "🌧️", temp: "9°C", rainProb: "85%", level: "ARANCIONE", desc: "Monitoraggio deflusso bacini" }
+          ]
+        }
+      };
+
+      const base = templates[level] || templates.VERDE;
+      return {
+        ...dateInfo,
+        level,
+        ...base,
+        ...customOverrides
+      };
+    }
+
+    // Costruisce una serie coerente di 10 giorni a partire dal livello base (reale o simulato)
+    function buildTenDayDataset(baseLevel, parsedFutureLevels = null) {
+      const days = [];
+      for (let i = 0; i < 10; i++) {
+        let dayLevel = "VERDE";
+
+        if (parsedFutureLevels && parsedFutureLevels[i]) {
+          dayLevel = parsedFutureLevels[i];
+        } else {
+          // Evoluzione meteorologica realistica su 10 giorni attorno allo scenario base
+          if (baseLevel === "VERDE") {
+            dayLevel = "VERDE";
+          } else if (baseLevel === "GIALLA") {
+            if (i === 0) dayLevel = "GIALLA";
+            else if (i === 1) dayLevel = "GIALLA";
+            else if (i === 5) dayLevel = "GIALLA"; // Passaggio perturbato a medio termine
+            else dayLevel = "VERDE";
+          } else if (baseLevel === "ARANCIONE") {
+            if (i === 0) dayLevel = "ARANCIONE";
+            else if (i === 1) dayLevel = "GIALLA";
+            else if (i === 5) dayLevel = "GIALLA";
+            else dayLevel = "VERDE";
+          } else if (baseLevel === "ROSSA") {
+            if (i === 0) dayLevel = "ROSSA";
+            else if (i === 1) dayLevel = "ARANCIONE";
+            else if (i === 2) dayLevel = "GIALLA";
+            else if (i === 6) dayLevel = "GIALLA";
+            else dayLevel = "VERDE";
+          }
+        }
+
+        days.push(createDayMetricsFromLevel(i, dayLevel));
+      }
+      return days;
+    }
+
+    // =========================================================================
+    // GESTIONE TEMA SCURO / CHIARO (DARK MODE)
+    // =========================================================================
+    function initTheme() {
+      const savedTheme = localStorage.getItem("unige_savona_theme");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      if (savedTheme === "dark" || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+      updateThemeButtonUI();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle("dark");
+      localStorage.setItem("unige_savona_theme", isDark ? "dark" : "light");
+      updateThemeButtonUI();
+      renderCharts();
+    }
+
+    function updateThemeButtonUI() {
+      const isDark = document.documentElement.classList.contains("dark");
+      document.getElementById("themeIcon").textContent = isDark ? "☀️" : "🌙";
+      document.getElementById("themeLabel").textContent = isDark ? "Modalità Chiara" : "Modalità Scura";
+    }
+
+    // =========================================================================
+    // RICERCA WEB IN TEMPO REALE TRAMITE GEMINI API + GOOGLE SEARCH GROUNDING
+    // =========================================================================
+    async function checkWeatherAndCampusStatus(isSilentAuto = false) {
+      const btnCheck = document.getElementById("btnCheckNow");
+      const btnText = document.getElementById("btnCheckText");
+      const spinner = document.getElementById("refreshSpinner");
+      const sourceBadge = document.getElementById("sourceModeBadge");
+
+      try {
+        btnCheck.disabled = true;
+        btnText.textContent = "Ricerca Web 10 Giorni...";
+        spinner.classList.add("animate-spin");
+
+        const nowFormatted = new Date().toLocaleDateString("it-IT", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+        const systemPrompt = `Sei un sistema esperto di monitoraggio meteorologico e protezione civile per Savona (Liguria - Zona B) e per il Campus Universitario di Savona (UniGe).
+Effettua una ricerca aggiornata sul web alla data/ora corrente (${nowFormatted}) per verificare:
+1. L'allerta meteo ufficiale ARPAL / Regione Liguria (allertaliguria.regione.liguria.it) attualmente in vigore o emanata per il Comune di Savona (Zona B): VERDE (nessuna allerta), GIALLA, ARANCIONE o ROSSA.
+2. Eventuali avvisi di chiusura o apertura del Campus UniGe di Savona (campus-savona.unige.it o unige.it).
+3. La tendenza meteo e il rischio di criticità a Savona nei prossimi 10 giorni (Oggi + 9 giorni successivi).
+
+La tua risposta DEVE iniziare tassativamente con queste due righe esatte:
+LIVELLO_ALLERTA: VERDE (oppure GIALLA, ARANCIONE, ROSSA)
+TREND_10_GIORNI: G0,G1,G2,G3,G4,G5,G6,G7,G8,G9 (dove ogni Gx è VERDE, GIALLA, ARANCIONE o ROSSA basato sulle previsioni meteo a 10 giorni per Savona)
+
+Subito dopo, scrivi un bollettino chiaro e professionale in italiano (4-5 righe) che riassuma la situazione meteo attuale a Savona, eventuali allerte ARPAL, la tendenza dei prossimi giorni e lo stato operativo del Campus UniGe di Savona.`;
+
+        const userQuery = "Verifica adesso stato allerta meteo ARPAL Regione Liguria oggi per Savona Zona B, previsioni meteo Savona 10 giorni e stato apertura chiusura Campus UniGe Savona.";
+
+        const payload = {
+          contents: [{ parts: [{ text: userQuery }] }],
+          tools: [{ googleSearch: {} }],
+          systemInstruction: {
+            parts: [{ text: systemPrompt }]
+          }
+        };
+
+        const data = await fetchWithExponentialBackoff(
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }
+        );
+
+        const candidate = data?.candidates?.[0];
+        const rawText = candidate?.content?.parts?.[0]?.text || "";
+
+        if (!rawText) {
+          throw new Error("Nessuna risposta ricevuta dal servizio di ricerca.");
+        }
+
+        const levelMatch = rawText.match(/LIVELLO_ALLERTA:\s*(VERDE|GIALLA|ARANCIONE|ROSSA)/i);
+        const detectedLevel = levelMatch ? levelMatch[1].toUpperCase() : inferLevelFromText(rawText);
+
+        // Estrae eventuale trend 10 giorni restituito dal modello
+        let parsedTrend = null;
+        const trendMatch = rawText.match(/TREND_10_GIORNI:\s*([A-Z,\s]+)/i);
+        if (trendMatch) {
+          const items = trendMatch[1]
+            .split(",")
+            .map(s => s.trim().toUpperCase())
+            .filter(s => ["VERDE", "GIALLA", "ARANCIONE", "ROSSA"].includes(s));
+          if (items.length >= 3) {
+            parsedTrend = [];
+            for (let i = 0; i < 10; i++) {
+              parsedTrend.push(items[i] || "VERDE");
+            }
+            parsedTrend[0] = detectedLevel; // Garantisce coerenza con il livello odierno
+          }
+        }
+
+        const cleanBulletin = rawText
+          .replace(/LIVELLO_ALLERTA:\s*(VERDE|GIALLA|ARANCIONE|ROSSA)\s*/i, "")
+          .replace(/TREND_10_GIORNI:\s*[A-Z,\s]+\n?/i, "")
+          .trim();
+
+        // Estrazione fonti web
+        let sources = [];
+        const groundingMetadata = candidate?.groundingMetadata;
+        if (groundingMetadata?.groundingAttributions) {
+          sources = groundingMetadata.groundingAttributions
+            .map(a => ({ uri: a.web?.uri, title: a.web?.title }))
+            .filter(s => s.uri && s.title);
+        }
+        if (sources.length === 0 && groundingMetadata?.groundingChunks) {
+          sources = groundingMetadata.groundingChunks
+            .map(c => ({ uri: c.web?.uri, title: c.web?.title }))
+            .filter(s => s.uri && s.title);
+        }
+
+        sourceBadge.textContent = "Ricerca Live ARPAL / UniGe";
+        sourceBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-700/50";
+
+        currentBaseAlertLevel = detectedLevel;
+        tenDayForecastData = buildTenDayDataset(detectedLevel, parsedTrend);
+
+        updateTimestamp();
+        renderSources(sources);
+        document.getElementById("bulletinSummary").innerHTML = formatBulletinText(cleanBulletin);
+
+        // Seleziona Oggi (o mantiene il giorno corrente entro l'orizzonte) e aggiorna tutto
+        selectForecastDay(selectedDayIndex, false);
+
+        if (!isSilentAuto) {
+          showToast("Bollettino e previsioni a 10 giorni aggiornati dal web.", "info");
+        }
+      } catch (err) {
+        document.getElementById("bulletinSummary").innerHTML = `
+          <span class="text-rose-600 dark:text-rose-400 font-bold">Ricerca automatica temporaneamente non raggiungibile.</span><br/>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Verifica i link ufficiali ARPAL / UniGe qui in basso oppure utilizza i pulsanti di simulazione e il calendario 10 giorni per esplorare gli scenari.</span>
+        `;
+        if (!isSilentAuto) {
+          showToast("Impossibile contattare il servizio di ricerca live.", "error");
+        }
+      } finally {
+        btnCheck.disabled = false;
+        btnText.textContent = "Aggiorna Dati Live 10 Giorni";
+        spinner.classList.remove("animate-spin");
+      }
+    }
+
+    async function fetchWithExponentialBackoff(url, options, maxRetries = 4) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (!response.ok) {
+            if (response.status === 429 || response.status >= 500) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const errText = await response.text();
+            throw new Error(`Errore API ${response.status}: ${errText}`);
+          }
+          return await response.json();
+        } catch (error) {
+          if (attempt === maxRetries) throw error;
+          await new Promise(res => setTimeout(res, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    function inferLevelFromText(text) {
+      const lower = text.toLowerCase();
+      if (lower.includes("allerta rossa")) return "ROSSA";
+      if (lower.includes("allerta arancione")) return "ARANCIONE";
+      if (lower.includes("allerta gialla")) return "GIALLA";
+      return "VERDE";
+    }
+
+    function formatBulletinText(text) {
+      const escaped = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped
+        .replace(/\*\*(.*?)\*\*/g, "<strong class='font-bold text-slate-900 dark:text-white'>$1</strong>")
+        .replace(/\n/g, "<br/>");
+    }
+
+    function renderSources(sources) {
+      const box = document.getElementById("sourcesBox");
+      const list = document.getElementById("sourcesList");
+      list.innerHTML = "";
+
+      if (!sources || sources.length === 0) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      const unique = [];
+      const seen = new Set();
+      for (const s of sources) {
+        if (!seen.has(s.uri)) {
+          seen.add(s.uri);
+          unique.push(s);
+        }
+      }
+
+      unique.slice(0, 4).forEach(src => {
+        const li = document.createElement("li");
+        li.innerHTML = `<a href="${src.uri}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1.5 truncate">
+          <span class="shrink-0">🔗</span> <span class="truncate">${src.title}</span>
+        </a>`;
+        list.appendChild(li);
+      });
+
+      box.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // NAVIGAZIONE MULTI-GIORNO (3 / 7 / 10 GIORNI) E SELEZIONE GIORNO
+    // =========================================================================
+    function setForecastHorizon(daysCount) {
+      forecastHorizon = daysCount;
+
+      // Aggiorna stile pulsanti toggle 3g / 7g / 10g
+      [3, 7, 10].forEach(h => {
+        const btn = document.getElementById(`btnHorizon${h}`);
+        if (h === daysCount) {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-unige-navy dark:bg-sky-600 text-white shadow-sm";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white";
+        }
+      });
+
+      document.getElementById("horizonBadge").textContent = `Orizzonte: ${daysCount} Giorni`;
+      document.getElementById("chartHorizonLabel").textContent = `${daysCount} Giorni`;
+      document.getElementById("chart1RangeTag").textContent = `Oggi → +${daysCount - 1}g`;
+
+      // Se il giorno selezionato supera il nuovo orizzonte, riportalo all'ultimo giorno disponibile
+      if (selectedDayIndex >= forecastHorizon) {
+        selectedDayIndex = forecastHorizon - 1;
+      }
+
+      selectForecastDay(selectedDayIndex, false);
+    }
+
+    function navigateDay(delta) {
+      const target = selectedDayIndex + delta;
+      if (target >= 0 && target < forecastHorizon) {
+        selectForecastDay(target, false);
+      }
+    }
+
+    function selectForecastDay(dayIdx, isSimulation = false) {
+      if (!tenDayForecastData || tenDayForecastData.length === 0) return;
+      selectedDayIndex = Math.max(0, Math.min(dayIdx, forecastHorizon - 1));
+
+      const dayData = tenDayForecastData[selectedDayIndex];
+      const styleCfg = LEVEL_STYLES[dayData.level] || LEVEL_STYLES.VERDE;
+
+      // Aggiorna stato pulsanti Prec. / Succ.
+      document.getElementById("btnPrevDay").disabled = selectedDayIndex === 0;
+      document.getElementById("btnNextDay").disabled = selectedDayIndex >= forecastHorizon - 1;
+
+      // 1. Aggiorna Griglia Giorni Cliccabili
+      renderMultiDayGrid();
+
+      // 2. Header Live Dot
+      document.getElementById("headerLiveDot").className =
+        `absolute -top-1 -right-1 w-3 h-3 rounded-full ${styleCfg.dotColor} ring-2 ring-unige-navy dark:ring-slate-950`;
+
+      // 3. Barra superiore Hero Card
+      const headerBar = document.getElementById("statusHeaderBar");
+      headerBar.className = `${styleCfg.headerBg} text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-300`;
+      document.getElementById("alertLevelLabel").textContent =
+        `Allerta Savona (${dayData.relativeName}): ${styleCfg.labelPrefix}`;
+      document.getElementById("selectedDayHeroBadge").textContent =
+        `📅 Giorno Selezionato: ${dayData.fullLabel}`;
+
+      // 4. Box Stato Campus
+      const statusBox = document.getElementById("campusStatusBox");
+      statusBox.className = `p-6 rounded-2xl border transition-all duration-300 ${styleCfg.boxBg}`;
+
+      const statusTag = document.getElementById("campusStatusTag");
+      statusTag.className = `text-xs font-extrabold uppercase tracking-wider ${styleCfg.tagColor}`;
+      statusTag.textContent = `Stato Operativo Campus • ${dayData.fullLabel}`;
+
+      const protoBadge = document.getElementById("campusProtocolBadge");
+      protoBadge.className = `text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md ${styleCfg.protocolBadgeClass}`;
+      protoBadge.textContent = styleCfg.protocolBadge;
+
+      const statusTitle = document.getElementById("campusStatusTitle");
+      statusTitle.className = `text-2xl sm:text-4xl font-black tracking-tight ${styleCfg.titleColor}`;
+      statusTitle.textContent = styleCfg.campusTitle;
+
+      const statusDesc = document.getElementById("campusStatusDesc");
+      statusDesc.className = `mt-2.5 text-sm sm:text-base leading-relaxed ${styleCfg.descColor}`;
+      statusDesc.textContent = styleCfg.campusDesc;
+
+      // 5. Banner Critico Superiore (da Gialla in su sul giorno selezionato)
+      const banner = document.getElementById("criticalClosureBanner");
+      if (styleCfg.isClosed) {
+        banner.className = `rounded-2xl shadow-2xl border-2 p-5 sm:p-6 animate-glow transition-all duration-300 ${styleCfg.bannerBg}`;
+        document.getElementById("bannerIconWrap").textContent = styleCfg.bannerIcon;
+        document.getElementById("bannerIconWrap").className = "w-16 h-16 rounded-2xl bg-black/15 flex items-center justify-center shrink-0 text-4xl shadow-inner";
+
+        const badge = document.getElementById("bannerBadge");
+        badge.className = `px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-sm ${styleCfg.bannerBadgeBg}`;
+        badge.textContent = `ALLERTA ${dayData.level} • ${dayData.relativeName.toUpperCase()}`;
+
+        document.getElementById("bannerHeadline").textContent = "AVVISO CRITICO: IL CAMPUS UNIGE DI SAVONA È CHIUSO";
+        document.getElementById("bannerSubtext").textContent =
+          `Per ${dayData.fullLabel} è attiva/prevista Allerta ${dayData.level} su Savona (Zona B). Dall'allerta gialla in su il sistema segnala la chiusura del Campus Universitario di Savona (Via Magliotto 2).`;
+
+        banner.classList.remove("hidden");
+        triggerAlertNotification(dayData.level, selectedDayIndex, isSimulation);
+      } else {
+        banner.classList.add("hidden");
+        lastNotifiedKey = null;
+      }
+
+      // 6. Aggiorna 6 KPI Cards per il giorno selezionato
+      document.getElementById("kpiSelectedDayLabel").textContent = dayData.fullLabel;
+      updateKpiCardsForDay(dayData);
+
+      // 7. Aggiorna Probabilità & Scansione Oraria del giorno selezionato
+      document.getElementById("probSelectedDayTitle").textContent = dayData.fullLabel;
+      document.getElementById("probDayDateBadge").textContent =
+        dayData.offset === 0 ? `Oggi • ${dayData.shortDate}` : `+${dayData.offset} Giorni • ${dayData.shortDate}`;
+      updateDayProbabilitiesAndHourly(dayData);
+
+      // 8. Aggiorna Grafici su tutto l'orizzonte selezionato (3 / 7 / 10 giorni)
+      const chartTag = document.getElementById("chartStatusTag");
+      chartTag.textContent = `● Orizzonte ${forecastHorizon}g • Selezionato: ${dayData.relativeName}`;
+      renderCharts();
+    }
+
+    function renderMultiDayGrid() {
+      const grid = document.getElementById("multiDaySelectorGrid");
+      grid.innerHTML = "";
+
+      const visibleDays = tenDayForecastData.slice(0, forecastHorizon);
+
+      visibleDays.forEach((day, idx) => {
+        const st = LEVEL_STYLES[day.level] || LEVEL_STYLES.VERDE;
+        const isSelected = idx === selectedDayIndex;
+        const isClosed = st.isClosed;
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.onclick = () => selectForecastDay(idx, false);
+
+        const selectedClasses = isSelected
+          ? "ring-2 ring-unige-blue dark:ring-sky-400 bg-sky-50/90 dark:bg-slate-800 border-unige-blue dark:border-sky-400 shadow-lg scale-[1.01]"
+          : "bg-slate-50/85 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/70 hover:border-sky-400/70 hover:bg-white dark:hover:bg-slate-800/90";
+
+        card.className = `text-left p-3.5 rounded-2xl border transition-all duration-200 flex flex-col justify-between gap-2.5 cursor-pointer ${selectedClasses}`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-1">
+            <div>
+              <div class="text-xs font-black text-slate-900 dark:text-white leading-tight">
+                ${day.relativeName}
+              </div>
+              <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                ${day.offset <= 2 ? `${day.weekdayShort} ${day.shortDate}` : `Giorno +${day.offset}`}
+              </div>
+            </div>
+            <span class="text-2xl leading-none">${day.icon}</span>
+          </div>
+
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="font-bold text-slate-800 dark:text-slate-100">${day.tempMin}° / ${day.tempMax}°</span>
+            <span class="text-sky-600 dark:text-sky-400 font-semibold">💧 ${day.rain24h}mm</span>
+          </div>
+
+          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded border ${st.cardBadge}">
+                ${day.level}
+              </span>
+              <span class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                Prob. ${day.probs.yellow}%
+              </span>
+            </div>
+            <div class="text-[10px] font-extrabold tracking-wide uppercase ${isClosed ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}">
+              ${isClosed ? "🔒 CAMPUS CHIUSO" : "🔓 CAMPUS APERTO"}
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function updateKpiCardsForDay(d) {
+      document.getElementById("kpiRain24h").textContent = d.rain24h;
+      document.getElementById("kpiRain1h").textContent = d.rain1h;
+      document.getElementById("kpiRiverLevel").textContent = d.riverLevel;
+
+      const riverBadge = document.getElementById("kpiRiverStatus");
+      riverBadge.textContent = d.riverStatus;
+      riverBadge.className = `font-bold px-2 py-0.5 rounded ${d.riverBadgeClass}`;
+
+      document.getElementById("kpiWindSpeed").textContent = d.windSpeed;
+      document.getElementById("kpiWindGust").textContent = d.windGust;
+      document.getElementById("kpiTempRange").textContent = `${d.tempMin}° / ${d.tempMax}°`;
+      document.getElementById("kpiHumidity").textContent = d.humidity;
+
+      const riskEl = document.getElementById("kpiRiskIndex");
+      riskEl.textContent = d.riskIndex;
+      riskEl.className = `text-2xl sm:text-3xl font-black ${d.riskColor}`;
+      document.getElementById("kpiPhenomena").textContent = d.phenomena;
+
+      const trafficEl = document.getElementById("kpiTrafficStatus");
+      trafficEl.textContent = d.traffic;
+      trafficEl.className = `text-2xl sm:text-3xl font-black ${d.trafficColor}`;
+      document.getElementById("kpiTransportNote").textContent = d.transport;
+    }
+
+    function updateDayProbabilitiesAndHourly(dayData) {
+      const p = dayData.probs;
+
+      document.getElementById("probRainValue").textContent = `${p.rain}%`;
+      document.getElementById("probRainBar").style.width = `${p.rain}%`;
+
+      document.getElementById("probYellowValue").textContent = `${p.yellow}%`;
+      document.getElementById("probYellowBar").style.width = `${p.yellow}%`;
+
+      document.getElementById("probOrangeValue").textContent = `${p.orange}%`;
+      document.getElementById("probOrangeBar").style.width = `${p.orange}%`;
+
+      document.getElementById("probClosureValue").textContent = `${p.closure}%`;
+      document.getElementById("probClosureBar").style.width = `${p.closure}%`;
+
+      // Scansione oraria 4 fasce
+      const grid = document.getElementById("dayHourlyTimelineGrid");
+      grid.innerHTML = "";
+
+      dayData.hourly.forEach(item => {
+        const st = LEVEL_STYLES[item.level] || LEVEL_STYLES.VERDE;
+        const card = document.createElement("div");
+        card.className = "p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex flex-col justify-between gap-2.5 hover:border-sky-400/60 transition-colors";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${item.slot}</span>
+            <span class="text-xl">${item.icon}</span>
+          </div>
+          <div>
+            <div class="text-sm font-mono font-bold text-slate-900 dark:text-white">${item.temp}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${item.desc}</div>
+          </div>
+          <div class="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-1">
+            <span class="text-[11px] font-mono font-semibold text-sky-600 dark:text-sky-400">💧 ${item.rainProb}</span>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${st.cardBadge}">${item.level}</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // GRAFICI DINAMICI CON CHART.JS (SINCRONIZZATI SU 3 / 7 / 10 GIORNI)
+    // =========================================================================
+    function renderCharts() {
+      if (!tenDayForecastData || tenDayForecastData.length === 0) return;
+
+      const slice = tenDayForecastData.slice(0, forecastHorizon);
+      const labels = slice.map(d => d.chartLabel);
+      const rainData = slice.map(d => parseFloat(d.rain24h));
+      const alertProbData = slice.map(d => d.probs.yellow);
+      const riverData = slice.map(d => parseFloat(d.riverLevel));
+      const windGustData = slice.map(d => parseInt(d.windGust, 10));
+
+      const isDark = document.documentElement.classList.contains("dark");
+      const textColor = isDark ? "#cbd5e1" : "#334155";
+      const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(100, 116, 139, 0.15)";
+
+      if (precipAlertChartInstance) precipAlertChartInstance.destroy();
+      if (hydroWindChartInstance) hydroWindChartInstance.destroy();
+
+      // Evidenzia il giorno selezionato nella barra
+      const barColors = slice.map((_, i) =>
+        i === selectedDayIndex
+          ? (isDark ? "rgba(14, 165, 233, 0.95)" : "rgba(2, 132, 199, 0.95)")
+          : (isDark ? "rgba(56, 189, 248, 0.45)" : "rgba(14, 165, 233, 0.50)")
+      );
+
+      // 1. GRAFICO PRECIPITAZIONI (BARRE) + PROBABILITÀ ALLERTA (LINEA)
+      const ctx1 = document.getElementById("precipAlertChart").getContext("2d");
+      precipAlertChartInstance = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              type: "bar",
+              label: "Precipitazioni (mm/24h)",
+              data: rainData,
+              backgroundColor: barColors,
+              borderColor: "#0284c7",
+              borderWidth: 1,
+              borderRadius: 6,
+              yAxisID: "yRain",
+              order: 2
+            },
+            {
+              type: "line",
+              label: "Probabilità Allerta Gialla+ (%)",
+              data: alertProbData,
+              borderColor: "#f59e0b",
+              backgroundColor: "rgba(245, 158, 11, 0.16)",
+              borderWidth: 3,
+              pointRadius: slice.map((_, i) => (i === selectedDayIndex ? 6 : 4)),
+              pointBackgroundColor: slice.map((_, i) => (i === selectedDayIndex ? "#ef4444" : "#f59e0b")),
+              tension: 0.32,
+              fill: true,
+              yAxisID: "yProb",
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              selectForecastDay(elements[0].index, false);
+            }
+          },
+          plugins: {
+            legend: {
+              labels: { color: textColor, font: { family: "Inter", size: 11, weight: "600" } }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: textColor, font: { family: "JetBrains Mono", size: 10 } },
+              grid: { display: false }
+            },
+            yRain: {
+              type: "linear",
+              position: "left",
+              beginAtZero: true,
+              title: { display: true, text: "Pioggia (mm)", color: textColor, font: { size: 10 } },
+              ticks: { color: textColor, font: { family: "JetBrains Mono", size: 10 } },
+              grid: { color: gridColor }
+            },
+            yProb: {
+              type: "linear",
+              position: "right",
+              min: 0,
+              max: 100,
+              title: { display: true, text: "Probabilità (%)", color: textColor, font: { size: 10 } },
+              ticks: { color: textColor, font: { family: "JetBrains Mono", size: 10 } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+
+      // 2. GRAFICO LIVELLO IDROMETRICO LETIMBRO (LINEA) + SOGLIA GUARDIA + RAFFICHE VENTO
+      const ctx2 = document.getElementById("hydroWindChart").getContext("2d");
+      const thresholdArray = labels.map(() => 2.20);
+
+      hydroWindChartInstance = new Chart(ctx2, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Livello Letimbro (m)",
+              data: riverData,
+              borderColor: "#14b8a6",
+              backgroundColor: "rgba(20, 184, 166, 0.16)",
+              borderWidth: 3,
+              pointRadius: slice.map((_, i) => (i === selectedDayIndex ? 6 : 4)),
+              pointBackgroundColor: slice.map((_, i) => (i === selectedDayIndex ? "#ef4444" : "#14b8a6")),
+              tension: 0.32,
+              fill: true,
+              yAxisID: "yLevel"
+            },
+            {
+              label: "Soglia Guardia (2.20m)",
+              data: thresholdArray,
+              borderColor: "#ef4444",
+              borderDash: [6, 6],
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false,
+              yAxisID: "yLevel"
+            },
+            {
+              label: "Raffiche Vento (km/h)",
+              data: windGustData,
+              borderColor: "#818cf8",
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.3,
+              fill: false,
+              yAxisID: "yWind"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              selectForecastDay(elements[0].index, false);
+            }
+          },
+          plugins: {
+            legend: {
+              labels: { color: textColor, font: { family: "Inter", size: 11, weight: "600" } }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: textColor, font: { family: "JetBrains Mono", size: 10 } },
+              grid: { display: false }
+            },
+            yLevel: {
+              type: "linear",
+              position: "left",
+              min: 0,
+              max: 4.0,
+              title: { display: true, text: "Altezza Idrometrica (m)", color: textColor, font: { size: 10 } },
+              ticks: { color: textColor, font: { family: "JetBrains Mono", size: 10 } },
+              grid: { color: gridColor }
+            },
+            yWind: {
+              type: "linear",
+              position: "right",
+              beginAtZero: true,
+              max: 130,
+              title: { display: true, text: "Vento (km/h)", color: textColor, font: { size: 10 } },
+              ticks: { color: textColor, font: { family: "JetBrains Mono", size: 10 } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    function dismissBannerTemporarily() {
+      document.getElementById("criticalClosureBanner").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // SIMULAZIONE RAPIDA SCENARI (AGGIORNA ANCHE L'ORIZZONTE 10 GIORNI)
+    // =========================================================================
+    function simulateAlert(level) {
+      const sourceBadge = document.getElementById("sourceModeBadge");
+      sourceBadge.textContent = "Scenario Simulato (10g)";
+      sourceBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-700/50";
+
+      document.getElementById("sourcesBox").classList.add("hidden");
+      updateTimestamp();
+
+      const simMessages = {
+        VERDE: "<strong>[SIMULAZIONE 10 GIORNI]</strong> Nessuna criticità meteo-idrologica prevista su Savona (Zona B) nei prossimi 10 giorni. Campus UniGe di Savona regolarmente aperto.",
+        GIALLA: "<strong>[SIMULAZIONE 10 GIORNI]</strong> Emanata Allerta Meteo <strong>GIALLA</strong> per Savona (Zona B) con strascichi perturbati nei giorni successivi. Attivato avviso di chiusura per il Campus UniGe di Savona.",
+        ARANCIONE: "<strong>[SIMULAZIONE 10 GIORNI]</strong> Emanata Allerta Meteo <strong>ARANCIONE</strong> per Savona (Zona B) con declassamento a Gialla domani. Disposta la chiusura totale del Campus UniGe di Savona.",
+        ROSSA: "<strong>[SIMULAZIONE 10 GIORNI]</strong> Emanata Allerta Meteo <strong>ROSSA</strong> per Savona (Zona B) con criticità prolungata nei giorni successivi. Chiusura totale e assoluta del Campus UniGe di Savona."
+      };
+
+      currentBaseAlertLevel = level;
+      tenDayForecastData = buildTenDayDataset(level, null);
+      document.getElementById("bulletinSummary").innerHTML = simMessages[level];
+
+      selectForecastDay(0, true);
+      showToast(`Simulazione 10 giorni attivata: Allerta ${level}`, level === "VERDE" ? "info" : "warning");
+    }
+
+    function updateTimestamp() {
+      const now = new Date();
+      document.getElementById("lastCheckedTime").textContent = now.toLocaleTimeString("it-IT", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    // =========================================================================
+    // NOTIFICHE BROWSER E SEGNALE ACUSTICO (WEB AUDIO API)
+    // =========================================================================
+    async function requestNotificationPermission() {
+      if (!("Notification" in window)) {
+        showToast("Il browser non supporta le notifiche desktop.", "error");
+        return;
+      }
+
+      if (Notification.permission === "granted") {
+        showToast("Notifiche browser già attive!", "info");
+        updateNotifButtonState();
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      updateNotifButtonState();
+
+      if (permission === "granted") {
+        showToast("Notifiche browser attivate!", "info");
+        new Notification("Monitor Allerta Savona Attivo", {
+          body: "Riceverai un avviso immediato in caso di allerta >= Gialla su Savona (Campus UniGe Chiuso)."
+        });
+      } else {
+        showToast("Permesso notifiche negato.", "warning");
+      }
+    }
+
+    function updateNotifButtonState() {
+      const btnText = document.getElementById("notifBtnText");
+      if (!("Notification" in window)) {
+        btnText.textContent = "No Notifiche";
+        return;
+      }
+      if (Notification.permission === "granted") {
+        btnText.textContent = "Notifiche Attive ✓";
+      } else if (Notification.permission === "denied") {
+        btnText.textContent = "Notifiche Bloccate";
+      } else {
+        btnText.textContent = "Notifiche Push";
+      }
+    }
+
+    function triggerAlertNotification(level, dayIdx, isSimulation) {
+      if (soundEnabled) {
+        playAlertTone(level);
+      }
+
+      const key = `${level}_${dayIdx}`;
+      if (!isSimulation && lastNotifiedKey === key) {
+        return;
+      }
+      lastNotifiedKey = key;
+
+      const dayObj = tenDayForecastData[dayIdx];
+      const dayLabel = dayObj ? dayObj.fullLabel : "Oggi";
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(`⚠️ ALLERTA ${level} SAVONA (${dayLabel}): CAMPUS CHIUSO`, {
+          body: `Rilevata/prevista Allerta ${level} su Savona (Zona B) per ${dayLabel}. Il Campus Universitario di Savona è segnalato come CHIUSO.`,
+          requireInteraction: true
+        });
+      }
+    }
+
+    function playAlertTone(level) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+
+        const beeps = level === "ROSSA" ? 3 : level === "ARANCIONE" ? 2 : 1;
+        for (let i = 0; i < beeps; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(level === "ROSSA" ? 880 : 660, ctx.currentTime + i * 0.28);
+
+          gain.gain.setValueAtTime(0.14, ctx.currentTime + i * 0.28);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.28 + 0.22);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(ctx.currentTime + i * 0.28);
+          osc.stop(ctx.currentTime + i * 0.28 + 0.23);
+        }
+      } catch (e) {
+        // Ignora blocchi autoplay prima dell'interazione
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundIcon").textContent = soundEnabled ? "🔊" : "🔇";
+      document.getElementById("soundText").textContent = soundEnabled ? "Audio ON" : "Audio OFF";
+      if (soundEnabled) playAlertTone("GIALLA");
+    }
+
+    // =========================================================================
+    // AUTO-REFRESH E TOAST
+    // =========================================================================
+    function updateAutoRefresh() {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+
+      const minutes = parseInt(document.getElementById("autoRefreshSelect").value, 10);
+      if (minutes > 0) {
+        autoRefreshTimer = setInterval(() => checkWeatherAndCampusStatus(true), minutes * 60 * 1000);
+        showToast(`Sincronizzazione automatica ogni ${minutes} min.`, "info");
+      } else {
+        showToast("Sincronizzazione automatica disattivata.", "info");
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+
+      const colors = {
+        info: "bg-slate-900 dark:bg-slate-800 text-white border-slate-700",
+        warning: "bg-amber-500 text-amber-950 border-amber-600",
+        error: "bg-red-600 text-white border-red-800"
+      };
+
+      toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center justify-between gap-3 pointer-events-auto transition-opacity duration-300`;
+      toast.innerHTML = `<span>${message}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // =========================================================================
+    // AVVIO INIZIALE
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      initTheme();
+      updateNotifButtonState();
+
+      // Inizializza il dataset a 10 giorni con date reali e rende subito la UI
+      tenDayForecastData = buildTenDayDataset("VERDE", null);
+      setForecastHorizon(10);
+
+      const minutes = parseInt(document.getElementById("autoRefreshSelect").value, 10);
+      if (minutes > 0) {
+        autoRefreshTimer = setInterval(() => checkWeatherAndCampusStatus(true), minutes * 60 * 1000);
+      }
+
+      // Esegue la prima ricerca reale su Internet
+      checkWeatherAndCampusStatus(true);
+    });
+  </script>
+</body>
+</html>
